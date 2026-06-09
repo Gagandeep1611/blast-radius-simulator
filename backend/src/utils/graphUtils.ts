@@ -1,5 +1,16 @@
 import Dependency from "../models/Dependency.js";
 
+export const calculateDependencyDepth = (
+  dependencyPaths: string[][]
+): number => {
+  if (dependencyPaths.length === 0) {
+    return 0;
+  }
+
+  return Math.max(
+    ...dependencyPaths.map((path) => path.length - 1)
+  );
+};
 
 export const buildAdjacencyList = async () => {
   const dependencies = await Dependency.find();
@@ -39,30 +50,42 @@ export const buildReverseGraph = async () => {
   return graph;
 };
 
-export const getImpactedServices = async (
+export const getImpactedServicesWithPaths = async (
   failedServiceId: string
 ) => {
   const reverseGraph = await buildReverseGraph();
 
   const impactedServices = new Set<string>();
 
-  const dfs = (serviceId: string) => {
+  const dependencyPaths: string[][] = [];
+
+  const dfs = (
+    currentService: string,
+    currentPath: string[]
+  ) => {
     const dependents =
-      reverseGraph.get(serviceId) || [];
+      reverseGraph.get(currentService) || [];
 
     for (const dependent of dependents) {
       if (!impactedServices.has(dependent)) {
         impactedServices.add(dependent);
-        dfs(dependent);
+
+        const path = [...currentPath, dependent];
+
+        dependencyPaths.push([...path]);
+
+        dfs(dependent, path);
       }
     }
   };
 
-  dfs(failedServiceId);
+  dfs(failedServiceId, [failedServiceId]);
 
-  return [...impactedServices];
+  return {
+    impactedServices: [...impactedServices],
+    dependencyPaths,
+  };
 };
-
 export const hasCycle = async (
   sourceServiceId: string,
   targetServiceId: string

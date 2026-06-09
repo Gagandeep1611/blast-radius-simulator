@@ -21,7 +21,10 @@ const simulationSchema = new Schema({
     type: [[String]],
     default: [],
   },
-
+  dependencyDepth: {
+    type: Number,
+    required: true,
+  },
   affectedCount: {
     type: Number,
     required: true,
