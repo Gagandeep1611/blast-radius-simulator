@@ -5,14 +5,17 @@ import errorHandler from "./middleware/errorHandler.js";
 import serviceRoutes from "./routes/serviceRoutes.js";
 import dependencyRoutes from "./routes/dependencyRoutes.js";
 import simulationRoutes from "./routes/simulationRoutes.js";
+import cors from "cors";
 
 dotenv.config();
 
 const app = express();
 
-connectDB();
-
+app.use(cors());
 app.use(express.json());
+
+
+connectDB();
 
 app.get("/", (_, res) => {
   res.send("Server Running");
