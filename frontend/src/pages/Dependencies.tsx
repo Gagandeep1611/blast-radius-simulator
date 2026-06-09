@@ -25,6 +25,11 @@ const Dependencies = () => {
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [services, setServices] = useState<Service[]>([]);
+  const [sourceServiceId, setSourceServiceId] =
+    useState("");
+
+  const [targetServiceId, setTargetServiceId] =
+    useState("");
 
   const [selectedService, setSelectedService] =
     useState("");
@@ -38,13 +43,29 @@ const Dependencies = () => {
   const [blastRadius, setBlastRadius] =
     useState<any>(null);
 
+  const [dependencyPaths, setDependencyPaths] =
+    useState<string[][]>([]);
+
+  const [selectedPath, setSelectedPath] =
+    useState<string>("");
+  const [dependencies, setDependencies] =
+    useState<any[]>([]);
+
+  const selectedPathNodes =
+    selectedPath
+      ? selectedPath.split(",")
+      : [];
   useEffect(() => {
     fetchGraph();
   }, []);
 
   useEffect(() => {
     updateNodeColors();
-  }, [failedServices, impactedServices]);
+  }, [
+    failedServices,
+    impactedServices,
+    selectedPath,
+  ]);
 
   const updateNodeColors = () => {
     setNodes((prevNodes) =>
@@ -55,16 +76,32 @@ const Dependencies = () => {
           background: failedServices.includes(node.id)
             ? "#ef4444"
             : impactedServices.includes(node.id)
-            ? "#f59e0b"
-            : "#22c55e",
+              ? "#f59e0b"
+              : "#22c55e",
 
           color: "white",
-          border: "1px solid black",
+          border: selectedPathNodes.includes(node.id)
+            ? "4px solid blue"
+            : "1px solid black",
         },
       }))
     );
   };
+  const createDependency = async () => {
+    try {
+      await api.post("/dependencies", {
+        sourceServiceId,
+        targetServiceId,
+      });
 
+      setSourceServiceId("");
+      setTargetServiceId("");
+
+      fetchGraph();
+    } catch (error) {
+      console.error(error);
+    }
+  };
   const fetchGraph = async () => {
     try {
       const servicesResponse =
@@ -121,6 +158,7 @@ const Dependencies = () => {
       setServices(servicesData);
       setNodes(generatedNodes);
       setEdges(generatedEdges);
+      setDependencies(dependencies);
     } catch (error) {
       console.error(error);
     }
@@ -150,11 +188,34 @@ const Dependencies = () => {
       setBlastRadius(
         response.data.blastRadius
       );
+      setDependencyPaths(
+        simulation.dependencyPaths
+      );
     } catch (error) {
       console.error(error);
     }
   };
+  const getServiceName = (serviceId: string) => {
+    const service = services.find(
+      (s) => s._id === serviceId
+    );
 
+    return service?.name || serviceId;
+  };
+
+  const deleteDependency = async (
+    dependencyId: string
+  ) => {
+    try {
+      await api.delete(
+        `/dependencies/${dependencyId}`
+      );
+
+      fetchGraph();
+    } catch (error) {
+      console.error(error);
+    }
+  };
   return (
     <div style={{ height: "80vh" }}>
       <h1>Dependencies Graph</h1>
@@ -187,11 +248,41 @@ const Dependencies = () => {
       >
         Simulate Failure
       </button>
+      {selectedPath && (
+        <div>
+          <h4>Dependency Chain</h4>
 
+          <p>
+            {selectedPath
+              .split(",")
+              .join(" → ")}
+          </p>
+        </div>
+      )}
       {blastRadius && (
         <div>
           <h3>Blast Radius</h3>
+          <select
+            value={selectedPath}
+            onChange={(e) =>
+              setSelectedPath(e.target.value)
+            }
+          >
+            <option value="">
+              Select Impacted Service
+            </option>
 
+            {dependencyPaths.map((path) => (
+              <option
+                key={path.join("-")}
+                value={path.join(",")}
+              >
+                {getServiceName(
+                  path[path.length - 1]
+                )}
+              </option>
+            ))}
+          </select>
           <p>
             Affected Services:{" "}
             {
@@ -214,6 +305,77 @@ const Dependencies = () => {
           marginTop: "20px",
         }}
       >
+        <h3>Create Dependency</h3>
+
+        <select
+          value={sourceServiceId}
+          onChange={(e) =>
+            setSourceServiceId(e.target.value)
+          }
+        >
+          <option value="">
+            Source Service
+          </option>
+          {services.map((service) => (
+            <option
+              key={service._id}
+              value={service._id}
+            >
+              {service.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={targetServiceId}
+          onChange={(e) =>
+            setTargetServiceId(e.target.value)
+          }
+        >
+          <option value="">
+            Target Service
+          </option>
+
+          {services.map((service) => (
+            <option
+              key={service._id}
+              value={service._id}
+            >
+              {service.name}
+            </option>
+          ))}
+        </select>
+
+        <button
+          onClick={createDependency}
+          disabled={
+            !sourceServiceId ||
+            !targetServiceId
+          }
+        >
+          Create Dependency
+        </button>
+        <h3>Dependencies</h3>
+
+        <ul>
+          {dependencies.map((dependency) => (
+            <li key={dependency._id}>
+              {dependency.sourceServiceId.name}
+              {" → "}
+              {dependency.targetServiceId.name}
+
+              <button
+                onClick={() =>
+                  deleteDependency(
+                    dependency._id
+                  )
+                }
+              >
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
         <ReactFlow
           nodes={nodes}
           edges={edges}
