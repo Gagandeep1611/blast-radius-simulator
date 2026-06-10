@@ -1,12 +1,16 @@
 import { Router } from "express";
+
 import {
   createDependency,
-  getAllDependencies,
   deleteDependency,
+  getAllDependencies,
 } from "../controllers/dependencyController.js";
 
 const router = Router();
 
+/**
+ * Dependency Routes
+ */
 router.post("/", createDependency);
 router.get("/", getAllDependencies);
 router.delete("/:id", deleteDependency);

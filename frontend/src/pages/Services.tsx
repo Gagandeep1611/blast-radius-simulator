@@ -10,33 +10,29 @@ interface Service {
 }
 
 const Services = () => {
+  // State
   const [services, setServices] = useState<Service[]>([]);
   const [search, setSearch] = useState("");
-
   const [name, setName] = useState("");
   const [owner, setOwner] = useState("");
   const [criticality, setCriticality] = useState(1);
-
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchServices();
-  }, []);
+  // Derived state
+  const filteredServices = services.filter(
+    (service) =>
+      service.name.toLowerCase().includes(search.toLowerCase()) ||
+      service.owner.toLowerCase().includes(search.toLowerCase())
+  );
 
+  // API functions
   const fetchServices = async () => {
     try {
       const response = await api.get("/services");
       setServices(response.data.data);
-    } catch (error) {
-      console.error(error);
+    } catch (fetchError) {
+      console.error("Failed to fetch services:", fetchError);
     }
-  };
-
-  const resetForm = () => {
-    setName("");
-    setOwner("");
-    setCriticality(1);
-    setEditingId(null);
   };
 
   const handleSubmit = async () => {
@@ -57,8 +53,8 @@ const Services = () => {
 
       resetForm();
       fetchServices();
-    } catch (error) {
-      console.error(error);
+    } catch (submitError) {
+      console.error("Failed to save service:", submitError);
     }
   };
 
@@ -66,8 +62,8 @@ const Services = () => {
     try {
       await api.delete(`/services/${id}`);
       fetchServices();
-    } catch (error) {
-      console.error(error);
+    } catch (deleteError) {
+      console.error("Failed to delete service:", deleteError);
     }
   };
 
@@ -78,12 +74,19 @@ const Services = () => {
     setCriticality(service.criticality);
   };
 
-  const filteredServices = services.filter(
-    (service) =>
-      service.name.toLowerCase().includes(search.toLowerCase()) ||
-      service.owner.toLowerCase().includes(search.toLowerCase())
-  );
+  const resetForm = () => {
+    setName("");
+    setOwner("");
+    setCriticality(1);
+    setEditingId(null);
+  };
 
+  // Effects
+  useEffect(() => {
+    fetchServices();
+  }, []);
+
+  // Render
   return (
     <div className="page-content">
       <div className="page-header">

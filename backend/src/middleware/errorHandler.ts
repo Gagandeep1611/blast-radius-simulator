@@ -1,17 +1,29 @@
-import { NextFunction, Request, Response } from "express";
+import {
+    Request,
+    Response,
+    NextFunction,
+} from "express";
 
+/**
+ * Global error handling middleware.
+ */
 const errorHandler = (
-    err : Error,
+    err: Error,
     req: Request,
     res: Response,
     next: NextFunction
-)=>{
-    console.error(err);
+): void => {
+    console.error(
+        "Unhandled application error:",
+        err
+    );
 
     res.status(500).json({
         success: false,
-        message: err.message || "Internal Server Error",
+        message:
+            err.message ||
+            "Internal Server Error",
     });
-}
+};
 
 export default errorHandler;

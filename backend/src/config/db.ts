@@ -1,12 +1,30 @@
-import mongoose from "mongoose"
-import dotenv from "dotenv";
+import mongoose from "mongoose";
 
-const connectDB = async () => {
-    try{
-        await mongoose.connect(process.env.MONGODB_URI!);
-        console.log("MongoDB connected.");
-    }catch(error){
-        console.error("MongoDB connection failed.");
+/**
+ * Establishes a connection to MongoDB.
+ * Terminates the application if the connection fails.
+ */
+const connectDB = async (): Promise<void> => {
+    try {
+        const mongoUri =
+            process.env.MONGODB_URI;
+
+        if (!mongoUri) {
+            throw new Error(
+                "MONGODB_URI is not defined."
+            );
+        }
+        await mongoose.connect(mongoUri);
+
+        console.log(
+            "MongoDB connected successfully."
+        );
+    } catch (error) {
+        console.error(
+            "MongoDB connection failed:",
+            error
+        );
+
         process.exit(1);
     }
 };

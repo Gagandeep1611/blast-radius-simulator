@@ -1,5 +1,14 @@
 import Dependency from "../models/Dependency.js";
 
+type DependencyGraph = Map<
+  string,
+  string[]
+>;
+
+/**
+ * Calculates the maximum dependency depth
+ * from all discovered dependency paths.
+ */
 export const calculateDependencyDepth = (
   dependencyPaths: string[][]
 ): number => {
@@ -8,119 +17,194 @@ export const calculateDependencyDepth = (
   }
 
   return Math.max(
-    ...dependencyPaths.map((path) => path.length - 1)
+    ...dependencyPaths.map(
+      (path) => path.length - 1
+    )
   );
 };
 
-export const buildAdjacencyList = async () => {
-  const dependencies = await Dependency.find();
+/**
+ * Builds a graph using the provided
+ * dependency direction.
+ */
+const buildGraph = (
+  dependencies: any[],
+  reverse = false
+): DependencyGraph => {
+  const graph: DependencyGraph =
+    new Map();
 
-  const graph = new Map<string, string[]>();
+  dependencies.forEach(
+    (dependency) => {
+      const source =
+        dependency.sourceServiceId.toString();
 
-  dependencies.forEach((dependency) => {
-    const source = dependency.sourceServiceId.toString();
-    const target = dependency.targetServiceId.toString();
+      const target =
+        dependency.targetServiceId.toString();
 
-    if (!graph.has(source)) {
-      graph.set(source, []);
-    }
+      const from = reverse
+        ? target
+        : source;
 
-    graph.get(source)?.push(target);
-  });
+      const to = reverse
+        ? source
+        : target;
 
-  return graph;
-};
-
-export const buildReverseGraph = async () => {
-  const dependencies = await Dependency.find();
-
-  const graph = new Map<string, string[]>();
-
-  dependencies.forEach((dependency) => {
-    const source = dependency.sourceServiceId.toString();
-    const target = dependency.targetServiceId.toString();
-
-    if (!graph.has(target)) {
-      graph.set(target, []);
-    }
-
-    graph.get(target)?.push(source);
-  });
-
-  return graph;
-};
-
-export const getImpactedServicesWithPaths = async (
-  failedServiceId: string
-) => {
-  const reverseGraph = await buildReverseGraph();
-
-  const impactedServices = new Set<string>();
-
-  const dependencyPaths: string[][] = [];
-
-  const dfs = (
-    currentService: string,
-    currentPath: string[]
-  ) => {
-    const dependents =
-      reverseGraph.get(currentService) || [];
-
-    for (const dependent of dependents) {
-      if (!impactedServices.has(dependent)) {
-        impactedServices.add(dependent);
-
-        const path = [...currentPath, dependent];
-
-        dependencyPaths.push([...path]);
-
-        dfs(dependent, path);
+      if (!graph.has(from)) {
+        graph.set(from, []);
       }
+
+      graph.get(from)?.push(to);
     }
-  };
+  );
 
-  dfs(failedServiceId, [failedServiceId]);
-
-  return {
-    impactedServices: [...impactedServices],
-    dependencyPaths,
-  };
+  return graph;
 };
+
+/**
+ * Builds a forward dependency graph.
+ *
+ * Example:
+ * Payment → Frontend
+ */
+export const buildAdjacencyList =
+  async (): Promise<DependencyGraph> => {
+    const dependencies =
+      await Dependency.find();
+
+    return buildGraph(
+      dependencies
+    );
+  };
+
+/**
+ * Builds a reverse dependency graph.
+ *
+ * Example:
+ * Frontend → Payment
+ */
+export const buildReverseGraph =
+  async (): Promise<DependencyGraph> => {
+    const dependencies =
+      await Dependency.find();
+
+    return buildGraph(
+      dependencies,
+      true
+    );
+  };
+
+/**
+ * Performs DFS traversal starting from
+ * a failed service to identify all
+ * directly and indirectly impacted
+ * services.
+ *
+ * Also captures dependency chains for
+ * blast radius analysis.
+ */
+export const getImpactedServicesWithPaths =
+  async (
+    failedServiceId: string
+  ): Promise<{
+    impactedServices: string[];
+    dependencyPaths: string[][];
+  }> => {
+    const reverseGraph =
+      await buildReverseGraph();
+
+    const impactedServices =
+      new Set<string>();
+
+    const dependencyPaths:
+      string[][] = [];
+
+    const dfs = (
+      currentService: string,
+      currentPath: string[]
+    ): void => {
+      const dependents =
+        reverseGraph.get(
+          currentService
+        ) || [];
+
+      for (const dependent of dependents) {
+        if (
+          !impactedServices.has(
+            dependent
+          )
+        ) {
+          impactedServices.add(
+            dependent
+          );
+
+          const path = [
+            ...currentPath,
+            dependent,
+          ];
+
+          dependencyPaths.push(
+            [...path]
+          );
+
+          dfs(dependent, path);
+        }
+      }
+    };
+
+    dfs(
+      failedServiceId,
+      [failedServiceId]
+    );
+
+    return {
+      impactedServices: [
+        ...impactedServices,
+      ],
+      dependencyPaths,
+    };
+  };
+
+/**
+ * Determines whether creating a new
+ * dependency would introduce a cycle
+ * into the graph.
+ */
 export const hasCycle = async (
   sourceServiceId: string,
   targetServiceId: string
 ): Promise<boolean> => {
-  const dependencies = await Dependency.find();
-
-  const graph = new Map<string, string[]>();
-
-  dependencies.forEach((dependency) => {
-    const source = dependency.sourceServiceId.toString();
-    const target = dependency.targetServiceId.toString();
-
-    if (!graph.has(source)) {
-      graph.set(source, []);
-    }
-
-    graph.get(source)?.push(target);
-  });
+  const graph =
+    await buildAdjacencyList();
 
   const dfs = (
     currentNode: string,
     targetNode: string,
     visited: Set<string>
   ): boolean => {
-    if (currentNode === targetNode) {
+    if (
+      currentNode === targetNode
+    ) {
       return true;
     }
 
     visited.add(currentNode);
 
-    const neighbors = graph.get(currentNode) || [];
+    const neighbors =
+      graph.get(currentNode) ||
+      [];
 
     for (const neighbor of neighbors) {
-      if (!visited.has(neighbor)) {
-        if (dfs(neighbor, targetNode, visited)) {
+      if (
+        !visited.has(neighbor)
+      ) {
+        if (
+          dfs(
+            neighbor,
+            targetNode,
+            visited
+          )
+        ) {
           return true;
         }
       }
@@ -129,5 +213,9 @@ export const hasCycle = async (
     return false;
   };
 
-  return dfs(targetServiceId, sourceServiceId, new Set());
+  return dfs(
+    targetServiceId,
+    sourceServiceId,
+    new Set()
+  );
 };

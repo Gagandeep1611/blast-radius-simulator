@@ -1,59 +1,73 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import ErrorMessage from "../components/Error";
+
+interface Simulation {
+  affectedCount: number;
+  dependencyDepth: number;
+  severityLevel: string;
+  severityScore: number;
+  createdAt: string;
+}
 
 const Dashboard = () => {
-  const [totalServices, setTotalServices] =
-    useState(0);
+  // State
+  const [totalServices, setTotalServices] = useState(0);
+  const [totalDependencies, setTotalDependencies] = useState(0);
+  const [totalSimulations, setTotalSimulations] = useState(0);
+  const [latestSimulation, setLatestSimulation] = useState<Simulation | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const [totalDependencies, setTotalDependencies] =
-    useState(0);
+  // Helper
+  const getSeverityClass = (severity: string) => {
+    if (severity === "Critical") return "severity-critical";
+    if (severity === "High") return "severity-high";
+    if (severity === "Medium") return "severity-medium";
+    return "severity-low";
+  };
 
-  const [totalSimulations, setTotalSimulations] =
-    useState(0);
-
-  const [latestSimulation, setLatestSimulation] =
-    useState<any>(null);
-
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
+  // API function
   const fetchDashboardData = async () => {
     try {
-      const [
-        servicesResponse,
-        dependenciesResponse,
-        simulationsResponse,
-      ] = await Promise.all([
+      setLoading(true);
+      setError("");
+
+      const [servicesResponse, dependenciesResponse, simulationsResponse] = await Promise.all([
         api.get("/services"),
         api.get("/dependencies"),
         api.get("/simulations"),
       ]);
 
-      setTotalServices(
-        servicesResponse.data.count
-      );
+      setTotalServices(servicesResponse.data.count);
+      setTotalDependencies(dependenciesResponse.data.count);
+      setTotalSimulations(simulationsResponse.data.count);
 
-      setTotalDependencies(
-        dependenciesResponse.data.count
-      );
-
-      setTotalSimulations(
-        simulationsResponse.data.count
-      );
-
-      if (
-        simulationsResponse.data.data.length >
-        0
-      ) {
-        setLatestSimulation(
-          simulationsResponse.data.data[0]
-        );
+      if (simulationsResponse.data.data.length > 0) {
+        setLatestSimulation(simulationsResponse.data.data[0]);
       }
-    } catch (error) {
-      console.error(error);
+    } catch (fetchError) {
+      console.error("Failed to load dashboard:", fetchError);
+      setError("Failed to load dashboard data.");
+    } finally {
+      setLoading(false);
     }
   };
+
+  // Effects
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="page-content">
+        <p>Loading dashboard...</p>
+      </div>
+    );
+  }
+
+  // Render
   return (
     <div className="page-content">
       <div className="page-header">
@@ -63,22 +77,26 @@ const Dashboard = () => {
         </div>
       </div>
 
+      {error && <ErrorMessage message={error} />}
+
       <div className="summary-grid">
         <div className="page-card">
           <h2>Total Services</h2>
           <p className="stat-value">{totalServices}</p>
         </div>
+
         <div className="page-card">
           <h2>Total Dependencies</h2>
           <p className="stat-value">{totalDependencies}</p>
         </div>
+
         <div className="page-card">
           <h2>Total Simulations</h2>
           <p className="stat-value">{totalSimulations}</p>
         </div>
       </div>
 
-      {latestSimulation && (
+      {latestSimulation ? (
         <div className="page-card">
           <h2>Latest Simulation</h2>
           <div className="page-section">
@@ -96,17 +114,7 @@ const Dashboard = () => {
             </div>
             <div>
               <h3 className="subtle-text">Severity</h3>
-              <span
-                className={`severity-pill ${
-                  latestSimulation.severityLevel === "Critical"
-                    ? "severity-critical"
-                    : latestSimulation.severityLevel === "High"
-                    ? "severity-high"
-                    : latestSimulation.severityLevel === "Medium"
-                    ? "severity-medium"
-                    : "severity-low"
-                }`}
-              >
+              <span className={`severity-pill ${getSeverityClass(latestSimulation.severityLevel)}`}>
                 {latestSimulation.severityLevel}
               </span>
             </div>
@@ -115,6 +123,10 @@ const Dashboard = () => {
               <p>{latestSimulation.severityScore}</p>
             </div>
           </div>
+        </div>
+      ) : (
+        <div className="page-card">
+          <p>No simulations have been run yet.</p>
         </div>
       )}
     </div>

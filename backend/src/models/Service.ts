@@ -1,11 +1,16 @@
 import { Schema, model } from "mongoose";
 
+/**
+ * Represents a service within the
+ * distributed system.
+ */
 const serviceSchema = new Schema(
   {
     name: {
       type: String,
       required: true,
       trim: true,
+      unique: true,
     },
 
     owner: {
@@ -23,7 +28,11 @@ const serviceSchema = new Schema(
 
     status: {
       type: String,
-      enum: ["healthy", "failed", "impacted"],
+      enum: [
+        "healthy",
+        "failed",
+        "impacted",
+      ],
       default: "healthy",
     },
   },
@@ -32,6 +41,9 @@ const serviceSchema = new Schema(
   }
 );
 
-const Service = model("Service", serviceSchema);
+const Service = model(
+  "Service",
+  serviceSchema
+);
 
 export default Service;

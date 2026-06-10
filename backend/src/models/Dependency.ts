@@ -1,5 +1,9 @@
 import { Schema, model } from "mongoose";
 
+/**
+ * Represents a dependency relationship
+ * between two services.
+ */
 const dependencySchema = new Schema(
   {
     sourceServiceId: {
@@ -19,6 +23,20 @@ const dependencySchema = new Schema(
   }
 );
 
-const Dependency = model("Dependency", dependencySchema);
+// Prevent duplicate dependency relationships
+dependencySchema.index(
+  {
+    sourceServiceId: 1,
+    targetServiceId: 1,
+  },
+  {
+    unique: true,
+  }
+);
+
+const Dependency = model(
+  "Dependency",
+  dependencySchema
+);
 
 export default Dependency;
