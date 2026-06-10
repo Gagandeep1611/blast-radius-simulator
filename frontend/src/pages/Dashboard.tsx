@@ -54,23 +54,6 @@ const Dashboard = () => {
       console.error(error);
     }
   };
-  const getSeverityColor = (
-    severity: string
-  ) => {
-    switch (severity) {
-      case "Critical":
-        return "red";
-
-      case "High":
-        return "orange";
-
-      case "Medium":
-        return "gold";
-
-      default:
-        return "green";
-    }
-  };
   return (
     <div className="page-content">
       <div className="page-header">

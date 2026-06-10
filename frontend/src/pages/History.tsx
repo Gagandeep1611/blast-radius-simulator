@@ -120,6 +120,51 @@ const History = () => {
             : "N/A"}
         </p>
       </div>
+      {selectedSimulation && (
+        <div>
+          <h2>Simulation Details</h2>
+
+          <p>
+            Failed Services:
+            {" "}
+            {selectedSimulation.failedServices
+              .map(getServiceName)
+              .join(", ")}
+          </p>
+
+          <p>
+            Impacted Services:
+            {selectedSimulation.impactedServices
+              .map(getServiceName)
+              .join(", ")}
+          </p>
+
+          <h3>Dependency Paths</h3>
+
+          {selectedSimulation.dependencyPaths.map(
+            (path, index) => (
+              <p key={index}>
+                {path
+                  .map(getServiceName)
+                  .join(" → ")}
+              </p>
+            )
+          )}
+          <h3>Severity</h3>
+
+          <p>
+            Level:
+            {" "}
+            {selectedSimulation.severityLevel}
+          </p>
+
+          <p>
+            Score:
+            {" "}
+            {selectedSimulation.severityScore}
+          </p>
+        </div>
+      )}
       <table>
         <thead>
           <tr>
@@ -197,51 +242,6 @@ const History = () => {
           )}
         </tbody>
       </table>
-      {selectedSimulation && (
-        <div>
-          <h2>Simulation Details</h2>
-
-          <p>
-            Failed Services:
-            {" "}
-            {selectedSimulation.failedServices
-              .map(getServiceName)
-              .join(", ")}
-          </p>
-
-          <p>
-            Impacted Services:
-            {selectedSimulation.impactedServices
-              .map(getServiceName)
-              .join(", ")}
-          </p>
-
-          <h3>Dependency Paths</h3>
-
-          {selectedSimulation.dependencyPaths.map(
-            (path, index) => (
-              <p key={index}>
-                {path
-                  .map(getServiceName)
-                  .join(" → ")}
-              </p>
-            )
-          )}
-          <h3>Severity</h3>
-
-          <p>
-            Level:
-            {" "}
-            {selectedSimulation.severityLevel}
-          </p>
-
-          <p>
-            Score:
-            {" "}
-            {selectedSimulation.severityScore}
-          </p>
-        </div>
-      )}
     </div>
   );
 };
