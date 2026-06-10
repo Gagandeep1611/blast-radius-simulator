@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import Simulation from "../models/Simulation.js";
+import Service from "../models/Service.js";
 import {
     getImpactedServicesWithPaths,
     calculateDependencyDepth,
@@ -18,23 +19,58 @@ export const runSimulation = async (
         } = await getImpactedServicesWithPaths(
             failedServiceId
         );
+
         const dependencyDepth =
             calculateDependencyDepth(dependencyPaths);
+        const failedService =
+            await Service.findById(
+                failedServiceId
+            );
+
+        const criticality =
+            failedService?.criticality || 1;
+
+        const severityScore =
+            impactedServices.length * 2 +
+            dependencyDepth * 3 +
+            criticality;
+
+        let severityLevel = "Low";
+
+        if (severityScore >= 20) {
+            severityLevel = "Critical";
+        } else if (severityScore >= 15) {
+            severityLevel = "High";
+        } else if (severityScore >= 8) {
+            severityLevel = "Medium";
+        }
 
         const simulation = await Simulation.create({
             failedServices: [failedServiceId],
+
             impactedServices,
+
             dependencyPaths,
-            affectedCount: impactedServices.length,
+
+            affectedCount:
+                impactedServices.length,
+
             dependencyDepth,
+
+            severityScore,
+
+            severityLevel,
         });
 
         res.status(200).json({
             success: true,
 
             blastRadius: {
-                affectedCount: impactedServices.length,
-                dependencyDepth,
+                affectedCount:
+                    impactedServices.length,
+                    dependencyDepth,
+                    severityScore,
+                    severityLevel,
             },
 
             data: simulation,

@@ -255,6 +255,7 @@ const Dependencies = () => {
           <p>
             {selectedPath
               .split(",")
+              .map(getServiceName)
               .join(" → ")}
           </p>
         </div>

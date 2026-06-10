@@ -3,10 +3,9 @@ import Sidebar from "./Sidebar";
 
 const Layout = () => {
   return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
+    <div className="app-layout">
       <Sidebar />
-
-      <main style={{ flex: 1, padding: "1rem" }}>
+      <main className="app-main">
         <Outlet />
       </main>
     </div>

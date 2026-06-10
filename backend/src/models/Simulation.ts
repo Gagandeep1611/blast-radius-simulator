@@ -29,6 +29,15 @@ const simulationSchema = new Schema({
     type: Number,
     required: true,
   },
+  severityScore: {
+    type: Number,
+    required: true,
+  },
+
+  severityLevel: {
+    type: String,
+    required: true,
+  },
 }, {
   timestamps: true,
 });

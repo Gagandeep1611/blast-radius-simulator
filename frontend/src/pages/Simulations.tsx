@@ -12,6 +12,9 @@ interface SimulationResult {
   dependencyPaths: string[][];
   affectedCount: number;
   dependencyDepth: number;
+
+  severityScore: number;
+  severityLevel: string;
 }
 
 const Simulations = () => {
@@ -25,6 +28,7 @@ const Simulations = () => {
   useEffect(() => {
     fetchServices();
   }, []);
+
 
   const fetchServices = async () => {
     try {
@@ -62,20 +66,46 @@ const Simulations = () => {
       setResult({
         failedServices:
           simulation.failedServices,
+
         impactedServices:
           simulation.impactedServices,
+
         dependencyPaths:
           simulation.dependencyPaths,
+
         affectedCount:
           simulation.affectedCount,
+
         dependencyDepth:
           simulation.dependencyDepth,
+
+        severityScore:
+          simulation.severityScore,
+
+        severityLevel:
+          simulation.severityLevel,
       });
     } catch (error) {
       console.error(error);
     }
   };
+  const getSeverityColor = (
+    severity: string
+  ) => {
+    switch (severity) {
+      case "Critical":
+        return "red";
 
+      case "High":
+        return "orange";
+
+      case "Medium":
+        return "gold";
+
+      default:
+        return "green";
+    }
+  };
   return (
     <div>
       <h1>Failure Simulation</h1>
@@ -111,69 +141,65 @@ const Simulations = () => {
 
       {result && (
         <div>
-          <h2>
-            Simulation Result
-          </h2>
+          <h2>Simulation Analysis</h2>
+
+          <h3>Failure Source</h3>
 
           <p>
-            Affected Count:
-            {" "}
+            {result.failedServices
+              .map(getServiceName)
+              .join(", ")}
+          </p>
+
+          <h3>Blast Radius</h3>
+
+          <p>
+            Affected Services:{" "}
             {result.affectedCount}
           </p>
 
           <p>
-            Dependency Depth:
-            {" "}
+            Dependency Depth:{" "}
             {result.dependencyDepth}
           </p>
 
-          <h3>
-            Failed Services
-          </h3>
-
-          <ul>
-            {result.failedServices.map(
-              (serviceId) => (
-                <li
-                  key={serviceId}
-                >
-                  {getServiceName(
-                    serviceId
-                  )}
-                </li>
-              )
-            )}
-          </ul>
-
-          <h3>
-            Impacted Services
-          </h3>
+          <h3>Impacted Services</h3>
 
           <ul>
             {result.impactedServices.map(
               (serviceId) => (
-                <li
-                  key={serviceId}
-                >
-                  {getServiceName(
-                    serviceId
-                  )}
+                <li key={serviceId}>
+                  {getServiceName(serviceId)}
                 </li>
               )
             )}
           </ul>
+          <h3>Severity Analysis</h3>
 
-          <h3>
-            Dependency Paths
-          </h3>
+          <p>
+            Severity Score:
+            {" "}
+            {result.severityScore}
+          </p>
+
+          <p>
+            <span
+              style={{
+                color: getSeverityColor(
+                  result.severityLevel
+                ),
+              }}
+            >
+              {result.severityLevel}
+            </span>
+          </p>
+          <h3>Dependency Chains</h3>
 
           {result.dependencyPaths.map(
             (path, index) => (
               <p key={index}>
                 {path
-                  .map(
-                    getServiceName
-                  )
+                  .map(getServiceName)
                   .join(" → ")}
               </p>
             )
