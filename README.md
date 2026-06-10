@@ -29,7 +29,6 @@ The Dependency Blast Radius Simulator enables engineering teams to:
 - React Router
 - Axios
 - React Flow
-- Tailwind CSS
 
 ### Backend
 
@@ -131,7 +130,6 @@ frontend/
 │   ├── api/
 │   ├── components/
 │   ├── pages/
-│   ├── routes/
 │   └── App.tsx
 │
 backend/
