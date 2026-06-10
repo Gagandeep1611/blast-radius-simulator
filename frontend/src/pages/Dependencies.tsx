@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import ReactFlow, { Background, Controls } from "reactflow";
-import type { Edge, Node } from "reactflow";
+import { applyNodeChanges} from "reactflow";
+import type { Edge, Node , NodeChange } from "reactflow";
 import "reactflow/dist/style.css";
 import api from "../api/axios";
 
@@ -66,8 +67,8 @@ const Dependencies = () => {
           background: failedServices.includes(node.id)
             ? "#ef4444"
             : impactedServices.includes(node.id)
-            ? "#f59e0b"
-            : "#22c55e",
+              ? "#f59e0b"
+              : "#22c55e",
           color: "white",
           border: selectedPathNodes.includes(node.id) ? "4px solid blue" : "1px solid black",
         },
@@ -176,6 +177,13 @@ const Dependencies = () => {
     updateNodeColors();
   }, [failedServices, impactedServices, selectedPath]);
 
+  const onNodesChange = (
+    changes: NodeChange[]
+  ) => {
+    setNodes((nds) =>
+      applyNodeChanges(changes, nds)
+    );
+  };
   // Render
   return (
     <div style={{ minHeight: "80vh" }}>
@@ -271,13 +279,19 @@ const Dependencies = () => {
         <div
           style={{
             marginTop: "24px",
-            minHeight: "420px",
-            border: "1px solid rgba(148, 163, 184, 0.2)",
+            height: "500px",
+            border:
+              "1px solid rgba(148, 163, 184, 0.2)",
             borderRadius: "18px",
             overflow: "hidden",
           }}
         >
-          <ReactFlow nodes={nodes} edges={edges} fitView>
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            fitView
+          >
             <Background />
             <Controls />
           </ReactFlow>
